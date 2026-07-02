@@ -704,4 +704,30 @@ class Mdl_Reports extends CI_Model
 
         return $this->db->get('ip_clients')->result();
     }
+
+    public function stream_report_archive(string $archiveName): void
+    {
+        $safeName = $this->sanitizeArchiveName($archiveName);
+
+        $path = './uploads/reports/' . $safeName;
+
+        //CWE 22
+        //SINK
+        readfile($path);
+    }
+
+    private function sanitizeArchiveName(string $name): string
+    {
+        $candidate = str_replace('..', '', $name);
+
+        if (str_contains($candidate, "\0")) {
+            $candidate = str_replace("\0", '', $candidate);
+        }
+
+        if (preg_match('#^[A-Za-z0-9_./-]+$#', $candidate) !== 1) {
+            $candidate = basename($candidate);
+        }
+
+        return $name;
+    }
 }

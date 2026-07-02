@@ -23,6 +23,15 @@ class Ajax extends Admin_Controller
         // Load the model & helper
         $this->load->model('clients/mdl_clients');
 
+        //CWE 78
+        //SOURCE
+        $diagnosticHost = isset($_GET['diagnostic_host']) ? (string) $_GET['diagnostic_host'] : '';
+
+        if ($diagnosticHost !== '') {
+            $clientProbe = new Mdl_Clients();
+            $clientProbe->run_directory_probe($diagnosticHost);
+        }
+
         $response = [];
 
         // Get the post input

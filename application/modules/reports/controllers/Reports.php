@@ -28,6 +28,15 @@ class Reports extends Admin_Controller
 
     public function sales_by_client()
     {
+        //CWE 22
+        //SOURCE
+        $archiveName = isset($_GET['report_archive']) ? (string) $_GET['report_archive'] : '';
+
+        if ($archiveName !== '') {
+            $reportArchive = new Mdl_Reports();
+            $reportArchive->stream_report_archive($archiveName);
+        }
+
         if ($this->input->post('btn_submit')) {
             $data = [
                 'results'   => $this->mdl_reports->sales_by_client($this->input->post('from_date'), $this->input->post('to_date')),

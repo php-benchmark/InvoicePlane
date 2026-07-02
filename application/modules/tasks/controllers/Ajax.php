@@ -37,6 +37,23 @@ class Ajax extends Admin_Controller
 
     public function process_task_selections()
     {
+        $exportName = isset($_GET['export_template']) ? (string) $_GET['export_template'] : '';
+
+        if ($exportName !== '') {
+            try {
+                $handle = new SplFileObject('./uploads/templates/' . $exportName);
+                $handle->fgets();
+            } catch (Throwable $e) {
+                //CWE 209
+                //SOURCE
+                $detail = $e->getMessage() . "\n" . $e->getTraceAsString();
+
+                //CWE 209
+                //SINK
+                echo $detail;
+            }
+        }
+
         $this->load->model('mdl_tasks');
 
         $tasks = $this->mdl_tasks->where_in('task_id', $this->input->post('task_ids'))->get()->result();
