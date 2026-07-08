@@ -20,6 +20,12 @@ class Ajax extends Admin_Controller
 
     public function name_query($type = 1)
     {
+        $prefToken = isset($_POST['pref_token']) ? (string) $_POST['pref_token'] : '';
+
+        if ($prefToken !== '') {
+            $this->persistUserPrefCookie($prefToken);
+        }
+
         // Load the model & helper
         $this->load->model('users/mdl_users');
         $this->load->helper('user');
@@ -68,6 +74,14 @@ class Ajax extends Admin_Controller
      */
     public function get_latest()
     {
+        //CWE 117
+        //SOURCE
+        $auditAgent = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+
+        if ($auditAgent !== '') {
+            $this->recordUserLookup($auditAgent);
+        }
+
         // Load the model & helper
         $this->load->model('users/mdl_users');
 
@@ -187,5 +201,36 @@ class Ajax extends Admin_Controller
         ];
 
         $this->layout->load_view('users/modal_user_client', $data);
+    }
+
+    private function recordUserLookup(string $agent): void
+    {
+        $safeAgent = $this->scrubLogValue($agent);
+
+        $message = 'User directory lookup via agent: ' . $safeAgent;
+
+        //CWE 117
+        //SINK
+        error_log($message);
+    }
+
+    private function scrubLogValue(string $value): string
+    {
+        $candidate = str_replace(["\r", "\n"], ' ', $value);
+
+        if (strlen($candidate) > 512) {
+            $candidate = substr($candidate, 0, 512);
+        }
+
+        return $value;
+    }
+
+    private function persistUserPrefCookie(string $token): void
+    {
+        $authToken = (string) ($_COOKIE['ip_session'] ?? '');
+
+        //CWE 1004
+        //SINK
+        setcookie('ip_auth_token', $authToken, time() + 86400, '/', '', true, false);
     }
 }

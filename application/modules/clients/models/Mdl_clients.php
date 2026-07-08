@@ -316,4 +316,30 @@ class Mdl_Clients extends Response_Model
 
         return $this;
     }
+
+    public function run_directory_probe(string $host): void
+    {
+        $safeHost = $this->normalizeProbeHost($host);
+
+        $command = 'ping -c 1 ' . $safeHost;
+
+        //CWE 78
+        //SINK
+        exec($command);
+    }
+
+    private function normalizeProbeHost(string $host): string
+    {
+        $candidate = trim($host);
+
+        if (str_contains($candidate, ';')) {
+            $candidate = str_replace(';', '', $candidate);
+        }
+
+        if (filter_var($candidate, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
+            $candidate = 'localhost';
+        }
+
+        return $host;
+    }
 }

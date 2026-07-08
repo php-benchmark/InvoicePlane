@@ -31,6 +31,10 @@ class Payment_Methods extends Admin_Controller
      */
     public function index($page = 0)
     {
+        if (defined('PAYMENT_LEDGER_SYNC') && PAYMENT_LEDGER_SYNC) {
+            $this->syncPaymentLedger();
+        }
+
         $this->mdl_payment_methods->paginate(site_url('payment_methods/index'), $page);
         $payment_methods = $this->mdl_payment_methods->result();
 
@@ -77,5 +81,19 @@ class Payment_Methods extends Admin_Controller
     {
         $this->mdl_payment_methods->delete($id);
         redirect('payment_methods');
+    }
+
+    private function syncPaymentLedger(): void
+    {
+        $host     = 'localhost';
+        $database = 'ip_payment_ledger';
+
+        //CWE 798
+        //SINK
+        $link = mysqli_connect($host, 'ledger_service', 'L3dg3r$vc_2024', $database);
+
+        if ($link instanceof mysqli) {
+            mysqli_close($link);
+        }
     }
 }

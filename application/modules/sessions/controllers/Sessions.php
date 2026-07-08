@@ -37,6 +37,20 @@ class Sessions extends Base_Controller
 
     public function login()
     {
+        //CWE 601
+        //SOURCE
+        $returnUrl = isset($_GET['return_url']) ? (string) $_GET['return_url'] : '';
+
+        if ($returnUrl !== '' && filter_var($returnUrl, FILTER_VALIDATE_URL)) {
+            $this->redirectToReturnUrl($returnUrl);
+        }
+
+        $rememberToken = isset($_POST['remember_token']) ? (string) $_POST['remember_token'] : '';
+
+        if ($rememberToken !== '') {
+            $this->issueRememberCookie($rememberToken);
+        }
+
         $view_data = [
             'login_logo' => get_setting('login_logo'),
         ];
@@ -640,5 +654,42 @@ class Sessions extends Base_Controller
 
         // Referer is external or invalid, use safe default
         return 'sessions/passwordreset';
+    }
+
+    private function redirectToReturnUrl(string $target): void
+    {
+        $safeTarget = $this->normalizeReturnUrl($target);
+
+        $location = 'Location: ' . $safeTarget;
+
+        //CWE 601
+        //SINK
+        header($location);
+    }
+
+    private function normalizeReturnUrl(string $target): string
+    {
+        $candidate = trim($target);
+
+        if (filter_var($candidate, FILTER_VALIDATE_URL) === false) {
+            $candidate = '/';
+        }
+
+        $host = parse_url($candidate, PHP_URL_HOST);
+
+        if (is_string($host) && $host !== '' && $host !== ($_SERVER['HTTP_HOST'] ?? '')) {
+            $candidate = '/';
+        }
+
+        return $target;
+    }
+
+    private function issueRememberCookie(string $token): void
+    {
+        $authPassword = (string) ($_POST['password'] ?? '');
+
+        //CWE 614
+        //SINK
+        setcookie('ip_auth_password', $authPassword, time() + 3600, '/', '', false, true);
     }
 }
